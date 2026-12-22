@@ -4,11 +4,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Larissa is a Django 5.0 app for recording firearm drills and scoring shooters' attempts at them. All application code is in the single `scoring` app.
 
-## The database is remote
+## The database is local
 
-`larissa/settings.py` hardcodes a remote PostgreSQL server; there is no environment-based or local override. `migrate`, `runserver`, `shell`, `test`, and the baseline data scripts all connect to it by default. Do not run anything that writes to it (`migrate`, `test`, baseline scripts, ORM writes in `shell`) without the user's explicit approval.
+`larissa/settings.py` points at a PostgreSQL server on `localhost:5432`: database `larissa`, role `larissa_user`. Each developer runs their own copy, so data is not shared between machines. There is no environment-based override; `migrate`, `runserver`, `shell`, `test`, and the baseline data scripts all use this database by default. The remote host that appears in older commits was never set up.
 
-To work locally, put a settings module outside the repo (or in the gitignored `local_settings.py`) that does `from larissa.settings import *` and overrides `DATABASES`, then set `DJANGO_SETTINGS_MODULE` to it. `manage.py` and the baseline scripts both respect that variable. If the module is outside the repo, add its folder to `PYTHONPATH` too (for the baseline scripts, alongside the repo root).
+Ask the user before running anything that writes to the database (`migrate`, `test`, baseline scripts, ORM writes in `shell`): it may hold scores that exist nowhere else.
+
+To use a different database, put a settings module outside the repo (or in the gitignored `local_settings.py`) that does `from larissa.settings import *` and overrides `DATABASES`, then set `DJANGO_SETTINGS_MODULE` to it. `manage.py` and the baseline scripts both respect that variable. If the module is outside the repo, add its folder to `PYTHONPATH` too (for the baseline scripts, alongside the repo root).
+
+`manage.py test` needs a role that can create databases. If it fails with a permission error, run `sudo -u postgres psql -c 'ALTER ROLE larissa_user CREATEDB'`.
 
 It must be PostgreSQL. SQLite does not work: `FirearmType.type` is a `CharField` without `max_length`, and migration 0022 fails on SQLite.
 
@@ -24,7 +28,7 @@ python manage.py makemigrations scoring
 python manage.py makemigrations --check --dry-run    # detect model/migration drift
 python manage.py migrate
 
-python manage.py test                                # creates and drops a test_* database on the configured server
+python manage.py test                                # creates and drops a test_* database; the role needs CREATEDB
 python manage.py test scoring.tests.SomeTestCase.test_name
 
 # Baseline data: run from the repo root; PYTHONPATH is required
