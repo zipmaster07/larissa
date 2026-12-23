@@ -4,6 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Larissa is a Django 5.0 app for recording firearm drills and scoring shooters' attempts at them. All application code is in the single `scoring` app.
 
+larissa/settings.py reads its database settings from environment variables, loaded from a gitignored .env. They normally point at a remote PostgreSQL server.
+
 ## The database is local
 
 `larissa/settings.py` points at a PostgreSQL server on `localhost:5432`: database `larissa`, role `larissa_user`. Each developer runs their own copy, so data is not shared between machines. There is no environment-based override; `migrate`, `runserver`, `shell`, `test`, and the baseline data scripts all use this database by default. The remote host that appears in older commits was never set up.
